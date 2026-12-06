@@ -18,6 +18,6 @@ function swVersion() {
 }
 
 export default defineConfig({
-  base: '/cartes/',
+  base: './',
   plugins: [react(), swVersion()],
 });

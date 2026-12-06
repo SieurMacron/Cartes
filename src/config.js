@@ -1,6 +1,7 @@
 export const SUPABASE_URL = 'https://edwqltpkmfvzghndjyze.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_QrEh2DKRqIwj_7pa1nLs3w_a2g1GXBD';
-export const BASE = import.meta.env.BASE_URL; // « /cartes/ »
+// Adresse du dossier de l'application (fonctionne quel que soit le nom du dépôt).
+export const BASE = new URL('./', document.baseURI).pathname;
 
 export const RARITIES = ['commune', 'rare', 'epique', 'legendaire'];
 export const RARITY = {

@@ -77,12 +77,12 @@ img { -webkit-user-drag: none; }
 .card-gem.stage-2 { opacity: 1; transform: none; transition: transform .32s cubic-bezier(.7,0,1,.5); }
 .card-count { position: absolute; right: -.4em; top: -.4em; background: var(--blue); color: #fff; font-weight: 800; font-size: max(1.2em, 11px); border-radius: 1em; padding: .1em .5em; border: max(.15em, 1.5px) solid var(--cream); z-index: 3; }
 .card-new { position: absolute; left: 50%; bottom: -.6em; transform: translateX(-50%); background: var(--brown); color: var(--cream); font-weight: 700; font-size: max(1em, 9px); border-radius: 1em; padding: .15em .7em; letter-spacing: .04em; z-index: 3; white-space: nowrap; }
-.card-back { border-radius: 14px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.45); background: url(/cartes/dos.png) center / cover; position: relative; }
+.card-back { border-radius: 14px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.45); background: url('/dos.png') center / cover; position: relative; }
 .card-back .logo-slot { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 40%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .card-back .logo-slot img { width: 100%; height: 100%; object-fit: contain; }
 
 /* ---------- paquet ---------- */
-.pack { width: 186px; height: 270px; border-radius: 10px; position: relative; box-shadow: 0 18px 40px rgba(0,0,0,.5); background: url(/cartes/dos.png) center / cover; display: flex; align-items: center; justify-content: center; }
+.pack { width: 186px; height: 270px; border-radius: 10px; position: relative; box-shadow: 0 18px 40px rgba(0,0,0,.5); background: url('/dos.png') center / cover; display: flex; align-items: center; justify-content: center; }
 .pack::before, .pack::after { content: ''; position: absolute; left: 0; right: 0; height: 16px; background: repeating-linear-gradient(90deg, #8A5A3A 0 6px, #A9744F 6px 12px); }
 .pack::before { top: 0; border-radius: 10px 10px 0 0; }
 .pack::after { bottom: 0; border-radius: 0 0 10px 10px; }
@@ -99,7 +99,7 @@ img { -webkit-user-drag: none; }
 .pack-shake { animation: shake .09s linear infinite; }
 .pack-tear { animation: tear .7s ease-in forwards; }
 @keyframes tear { 0% { transform: none; opacity: 1 } 100% { transform: translateY(120px) scale(.85); opacity: 0 } }
-.pack-top { position: absolute; left: 0; right: 0; top: 0; height: 34px; background: url(/cartes/dos.png) top / cover; border-radius: 10px 10px 0 0; animation: topoff .6s ease-out forwards; }
+.pack-top { position: absolute; left: 0; right: 0; top: 0; height: 34px; background: url('/dos.png') top / cover; border-radius: 10px 10px 0 0; animation: topoff .6s ease-out forwards; }
 @keyframes topoff { 0% { transform: none } 100% { transform: translate(140px, -220px) rotate(40deg); opacity: 0 } }
 @keyframes shake { 0%,100% { transform: translate(0,0) rotate(0) } 25% { transform: translate(-3px,2px) rotate(-1.5deg) } 75% { transform: translate(3px,-2px) rotate(1.5deg) } }
 .deal { animation: deal .45s cubic-bezier(.2,.9,.3,1.1); }

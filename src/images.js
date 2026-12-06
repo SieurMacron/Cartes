@@ -10,7 +10,7 @@ export function imageUrl(path) {
   if (!path) return Promise.resolve(null);
   if (mem.has(path)) return mem.get(path);
   const p = (async () => {
-    const key = new URL('__img/' + path, location.origin + import.meta.env.BASE_URL).href;
+    const key = new URL('__img/' + path, document.baseURI).href;
     let res = null;
     let cache = null;
     try { cache = await caches.open(CACHE); res = await cache.match(key); } catch { /* pas de cache */ }
