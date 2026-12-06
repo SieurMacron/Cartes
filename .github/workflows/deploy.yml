@@ -32,7 +32,7 @@ jobs:
       - name: Mettre à jour la base de données
         run: supabase db push --remote --include-all --yes
       - name: Déployer la fonction de notifications
-        run: supabase functions deploy push --project-ref "$PROJECT_ID" --no-verify-jwt
+        run: supabase functions deploy push --project-ref "$PROJECT_ID" --no-verify-jwt --yes
 
   site:
     name: Application
