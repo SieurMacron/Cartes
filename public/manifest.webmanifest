@@ -1,0 +1,16 @@
+{
+  "name": "Cartes",
+  "short_name": "Cartes",
+  "lang": "fr",
+  "start_url": "/cartes/",
+  "scope": "/cartes/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1E2F3F",
+  "theme_color": "#1E2F3F",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
