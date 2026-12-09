@@ -172,3 +172,10 @@ table.lb td:first-child, table.lb th:first-child { text-align: left; }
 .admin-head { flex: none; background: var(--navy); padding: calc(var(--safe-top) + 14px) 18px 12px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid #2B4257; z-index: 2; }
 .admin-tabs button { flex: none; padding: 0 12px; }
 .admin-tabs { justify-content: space-between; }
+
+/* Les rangées défilantes (familles, filtres, onglets) ne doivent jamais être écrasées en hauteur. */
+.screen > *, .sheet > * { flex-shrink: 0; }
+.chips, .fam-tiles, .tabs { flex-shrink: 0; }
+/* Sur un écran large (ordinateur), l'application garde une largeur de téléphone, centrée. */
+.app { width: 100%; max-width: 640px; margin: 0 auto; }
+@media (min-width: 700px) { body, #root { background: #172533; } .app { background: var(--navy); box-shadow: 0 0 40px rgba(0,0,0,.4); } }
