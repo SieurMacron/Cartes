@@ -54,6 +54,11 @@ export function vibrate(pattern) {
 
 export const sfx = {
   rip() { const a = !muted && ac(); if (a) noise(a, 0.45, { freq: 2500, q: 0.6, gain: 0.5, sweepTo: 600 }); vibrate(40); },
+  tear(step) {
+    const a = !muted && ac();
+    if (a) noise(a, 0.16 + step * 0.05, { freq: 2200 + step * 400, q: 0.7, gain: 0.25 + step * 0.08, sweepTo: 900 });
+    vibrate(15 + step * 10);
+  },
   flip() { const a = !muted && ac(); if (a) noise(a, 0.18, { freq: 3000, q: 1.2, gain: 0.25, sweepTo: 1200 }); },
   rise(rarity) {
     const a = !muted && ac(); if (!a) return;

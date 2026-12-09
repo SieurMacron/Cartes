@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Card } from '../components/Card.jsx';
+import TearPack from '../components/TearPack.jsx';
 import { RARITY } from '../config.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { useStore } from '../store.jsx';
@@ -18,6 +19,7 @@ export default function Opening({ results, pack, onClose, onNext, nextLabel }) {
     .sort((a, b) => RARITY[a.card.rarity].rank - RARITY[b.card.rarity].rank || a.i - b.i), [results, cardById]);
 
   const [phase, setPhase] = useState('pack'); // pack | tearing | card | summary
+  const [tearStage, setTearStage] = useState(0);
   const [idx, setIdx] = useState(0);
   const [step, setStep] = useState('back'); // back | anim | shown
   const [reveal, setReveal] = useState(EMPTY);
@@ -38,11 +40,18 @@ export default function Opening({ results, pack, onClose, onNext, nextLabel }) {
   const rarity = item?.card.rarity;
   const color = rarity ? RARITY[rarity].color : '#fff';
 
+  // La déchirure se fait en trois temps (environ 3 secondes) pour garder le suspense.
   function tear() {
     unlockAudio();
     setPhase('tearing');
-    sfx.rip();
-    run([[750, () => { setPhase('card'); setStep('back'); setFx({ cls: 'deal', burst: 0, smoke: false, quake: false }); }]]);
+    run([
+      [150, () => { setTearStage(1); sfx.tear(1); }],
+      [800, () => { setTearStage(2); sfx.tear(2); }],
+      [800, () => { setTearStage(3); sfx.tear(3); }],
+      [800, () => { setTearStage(4); sfx.rip(); }],
+      [700, () => setTearStage(5)],
+      [600, () => { setPhase('card'); setStep('back'); setFx({ cls: 'deal', burst: 0, smoke: false, quake: false }); }],
+    ]);
   }
 
   function flip() {
@@ -137,11 +146,7 @@ export default function Opening({ results, pack, onClose, onNext, nextLabel }) {
           {(phase === 'pack' || phase === 'tearing') && (
             <div style={{ position: 'relative' }}>
               <div className="halo" style={{ left: -57, top: -15 }} />
-              <div className={'pack ' + (phase === 'tearing' ? 'pack-tear' : 'pack-shake')} style={phase === 'pack' ? { animationDuration: '.12s', animationPlayState: 'running' } : undefined}>
-                <div className="pack-logo">{logo ? <img src={logo} alt="" /> : 'LOGO'}</div>
-                {kind && <svg className="pack-gem" viewBox="0 0 40 44"><polygon points="20,5 33,17 20,38 7,17" fill={RARITY[kind].color} /></svg>}
-              </div>
-              {phase === 'tearing' && <div className="pack-top" />}
+              <TearPack stage={tearStage} logo={logo} kind={kind} />
             </div>
           )}
 

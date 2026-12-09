@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store.jsx';
 import { RARITY, RARITIES } from '../config.js';
-import { Card } from '../components/Card.jsx';
+import { Card, FamilyIcon } from '../components/Card.jsx';
 import Sheet from '../components/Sheet.jsx';
 import { rpc } from '../supabase.js';
 
@@ -16,6 +16,7 @@ export default function Collection() {
   const [sort, setSort] = useState('rarete');
   const [only, setOnly] = useState('all');
   const [detail, setDetail] = useState(null);
+  const [family, setFamily] = useState(null);
   const coll = who === 'me' ? mine : theirs;
   // Les badges « Nouveau » restent visibles pendant cette visite, puis disparaissent.
   const newAtOpen = useRef(new Set(Object.values(mine).filter((r) => r.is_new && r.qty > 0).map((r) => r.card_id)));
@@ -43,7 +44,10 @@ export default function Collection() {
     return [...l].sort((a, b) => (owned(b) - owned(a)) || cmp(a, b));
   }, [activeCards, coll, rarity, fam, sort, only]);
 
+  // Seules les familles réellement utilisées par des cartes du jeu sont proposées.
+  const famNames = Object.keys(stats.fam).sort((a, b) => a.localeCompare(b, 'fr'));
   const famStats = fam !== 'all' ? stats.fam[fam] : null;
+  useEffect(() => { if (fam !== 'all' && !stats.fam[fam]) setFam('all'); }, [fam, stats.fam]);
   const pct = stats.count ? Math.round((stats.distinct / stats.count) * 100) : 0;
 
   return (
@@ -64,6 +68,20 @@ export default function Collection() {
         <div className="bar"><div style={{ width: pct + '%' }} /></div>
         {famStats && <div className="sub">Famille {fam} : {famStats.have} / {famStats.total}{famStats.have === famStats.total ? ' · complète !' : ''}</div>}
       </div>
+      {famNames.length > 0 && (
+        <div className="fam-tiles">
+          {famNames.map((f) => {
+            const x = stats.fam[f];
+            return (
+              <button key={f} className={'fam-tile ' + (x.have === x.total ? 'done' : '')} onClick={() => setFamily(f)}>
+                <FamilyIcon family={famByName[f] || { name: f }} />
+                <span>{f}</span>
+                <span className="sub" style={{ fontSize: 12 }}>{x.have}/{x.total}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
       <div className="chips">
         <button className={'chip ' + (rarity === 'all' ? 'on' : '')} onClick={() => setRarity('all')}>Toutes</button>
         {RARITIES.map((r) => (
@@ -75,7 +93,7 @@ export default function Collection() {
       <div className="row">
         <select className="select" style={{ flex: 1, minWidth: 0 }} value={fam} onChange={(e) => setFam(e.target.value)} aria-label="Famille">
           <option value="all">Toutes les familles</option>
-          {data.families.map((f) => <option key={f.name} value={f.name}>{f.name}</option>)}
+          {famNames.map((f) => <option key={f} value={f}>{f}</option>)}
         </select>
         <select className="select" style={{ width: 120 }} value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Tri">
           {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -98,6 +116,8 @@ export default function Collection() {
           );
         })}
       </div>
+      {family && <FamilyView name={family} coll={coll} whoName={who === 'me' ? null : other?.display_name}
+        onClose={() => setFamily(null)} onOpen={(c) => setDetail(c)} />}
       {detail && <CardDetail card={detail} mineView={who === 'me'} onClose={() => setDetail(null)} />}
     </div>
   );
@@ -141,6 +161,40 @@ export function CardDetail({ card, mineView, onClose }) {
           <button className="btn" disabled={busy} onClick={give}>Donner {n > 1 ? `${n} exemplaires` : 'la carte'}</button>
         </div>
       )}
+    </Sheet>
+  );
+}
+
+function FamilyView({ name, coll, whoName, onClose, onOpen }) {
+  const { activeCards, famByName } = useStore();
+  const cards = activeCards.filter((c) => (c.families || []).includes(name))
+    .sort((a, b) => RARITY[a.rarity].rank - RARITY[b.rarity].rank || a.name.localeCompare(b.name, 'fr'));
+  const owned = (c) => (coll[c.id]?.qty || 0) > 0;
+  const have = cards.filter(owned).length;
+  const width = Math.min(150, Math.floor((window.innerWidth - 36 - 14) / 2));
+  return (
+    <Sheet title={name} onClose={onClose}>
+      <div className="row">
+        <FamilyIcon family={famByName[name] || { name }} size={40} />
+        <div style={{ flex: 1 }}>
+          <b>{have} / {cards.length} cartes{whoName ? ` (${whoName})` : ''}</b>
+          <div className="bar" style={{ marginTop: 6 }}><div style={{ width: (cards.length ? have / cards.length * 100 : 0) + '%' }} /></div>
+        </div>
+      </div>
+      {RARITIES.map((r) => {
+        const list = cards.filter((c) => c.rarity === r);
+        if (!list.length) return null;
+        return (
+          <div key={r} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <b style={{ color: RARITY[r].text }}>{RARITY[r].plural} · {list.filter(owned).length}/{list.length}</b>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '20px 14px', justifyItems: 'center', paddingBottom: 8 }}>
+              {list.map((c) => owned(c)
+                ? <Card key={c.id} card={c} width={width} count={coll[c.id].qty} famByName={famByName} onClick={whoName ? undefined : () => onOpen(c)} />
+                : <Card key={c.id} card={c} width={width} owned={false} ghost famByName={famByName} />)}
+            </div>
+          </div>
+        );
+      })}
     </Sheet>
   );
 }

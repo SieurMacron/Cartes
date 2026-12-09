@@ -1,5 +1,6 @@
 import { RARITY } from '../config.js';
 import { useImage } from '../images.js';
+import { useOutline } from '../outline.js';
 
 export function Gem({ rarity, style, className }) {
   const g = RARITY[rarity] || RARITY.commune;
@@ -15,18 +16,25 @@ export function Gem({ rarity, style, className }) {
   );
 }
 
-export function FamilyIcon({ family, size }) {
+export const iconStyle = (c) => {
+  const k = c || { x: 50, y: 50, zoom: 1 };
+  return { objectPosition: `${k.x}% ${k.y}%`, transform: `scale(${k.zoom || 1})`, transformOrigin: `${k.x}% ${k.y}%` };
+};
+
+export function FamilyIcon({ family, size, crop }) {
   const url = useImage(family?.icon_path);
   const name = family?.name || '?';
   return (
     <span className="fam-icon" style={size ? { width: size, height: size } : undefined}>
-      {url ? <img src={url} alt="" /> : name.charAt(0).toUpperCase()}
+      {url ? <img src={url} alt="" draggable={false} style={iconStyle(crop || family?.crop)} /> : name.charAt(0).toUpperCase()}
     </span>
   );
 }
 
-export function Photo({ card, className, style, crop }) {
-  const url = useImage(card?.photo_path);
+export function Photo({ card, className, style, crop, outline }) {
+  const photo = useImage(outline ? null : card?.photo_path);
+  const line = useOutline(outline ? card?.photo_path : null);
+  const url = outline ? line : photo;
   const c = crop || card?.crop || { x: 50, y: 50, zoom: 1 };
   return (
     <div className={'photo ' + (className || '')} style={style}>
@@ -43,7 +51,8 @@ export function Photo({ card, className, style, crop }) {
 }
 
 // reveal : { gem: 0|1|2, fams: n, desc, title, illu } — utilisé pendant l'ouverture.
-export function Card({ card, width = 250, owned = true, count = 0, isNew = false, famByName = {}, reveal, onClick, crop, className = '' }) {
+// ghost : carte manquante montrée avec sa rareté, « ?? » et le contour de l'illustration.
+export function Card({ card, width = 250, owned = true, ghost = false, count = 0, isNew = false, famByName = {}, reveal, onClick, crop, className = '' }) {
   const rarity = card?.rarity || 'commune';
   const r = reveal || { gem: 2, fams: 99, desc: true, title: true, illu: true };
   const style = { width, height: Math.round(width * 1.5), fontSize: width / 25 };
@@ -51,15 +60,16 @@ export function Card({ card, width = 250, owned = true, count = 0, isNew = false
   const gemStage = r.gem ?? 2;
   return (
     <Tag className={`card ${className} ${onClick ? 'card-btn' : ''}`} style={style} onClick={onClick}
-      aria-label={owned && card ? card.name : 'Carte inconnue'}>
-      {owned && card ? (
-        <div className="card-frame">
+      aria-label={owned && card ? card.name : ghost && card ? 'Carte manquante, ' + RARITY[rarity].label : 'Carte inconnue'}>
+      {(owned || ghost) && card ? (
+        <div className={'card-frame' + (ghost ? ' ghost' : '')}>
           <div className="card-inner">
             <div className="card-title" style={{ opacity: r.title ? 1 : 0 }}>
-              <span>{card.name}</span>
+              <span>{ghost ? '??' : card.name}</span>
             </div>
             <div className="card-illu">
-              <Photo card={card} crop={crop} className={'card-photo ' + (r.illu ? 'on' : '')} />
+              <Photo card={card} crop={crop} outline={ghost} className={'card-photo ' + (r.illu ? 'on' : '') + (ghost ? ' outline' : '')} />
+              {ghost && <span className="ghost-rarity" style={{ background: RARITY[rarity].color }}>{RARITY[rarity].label}</span>}
             </div>
             <div className="card-fams">
               {(card.families || []).map((f, i) => (
@@ -69,7 +79,7 @@ export function Card({ card, width = 250, owned = true, count = 0, isNew = false
               ))}
             </div>
             <div className="card-desc" style={{ opacity: r.desc ? 1 : 0 }}>
-              <p>{card.description}</p>
+              <p>{ghost ? '??' : card.description}</p>
             </div>
           </div>
         </div>

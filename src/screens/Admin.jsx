@@ -3,7 +3,8 @@ import * as XLSX from 'xlsx';
 import { useStore } from '../store.jsx';
 import { supabase, rpc } from '../supabase.js';
 import { RARITY, RARITIES, BASE } from '../config.js';
-import { Card, Photo } from '../components/Card.jsx';
+import { Card, Photo, FamilyIcon, iconStyle } from '../components/Card.jsx';
+import { useImage } from '../images.js';
 import Sheet from '../components/Sheet.jsx';
 
 const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -44,12 +45,13 @@ export default function Admin({ onClose }) {
           <button className="x" onClick={onClose} aria-label="Fermer">×</button>
         </div>
         <div className="tabs">
-          {[['import', 'Import'], ['cartes', 'Cartes'], ['reglages', 'Réglages'], ['outils', 'Outils']].map(([k, v]) => (
+          {[['import', 'Import'], ['cartes', 'Cartes'], ['familles', 'Familles'], ['reglages', 'Réglages'], ['outils', 'Outils']].map(([k, v]) => (
             <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{v}</button>
           ))}
         </div>
         {tab === 'import' && <Import />}
         {tab === 'cartes' && <Cards />}
+        {tab === 'familles' && <Families />}
         {tab === 'reglages' && <Settings />}
         {tab === 'outils' && <Tools />}
       </div>
@@ -114,8 +116,11 @@ function Import() {
     const sansPhoto = sheet.cards.filter((c) => !c.photo || !photos[norm(c.photo)]);
     const manquantes = sansPhoto.filter((c) => !existing[c.id]?.photo_path);
     const absentes = data.cards.filter((c) => c.active && !sheet.cards.find((x) => x.id === c.id));
-    const iconsMissing = sheet.fams.filter((f) => f.icon && !photos[norm(f.icon)]);
-    return { nouveaux, modifies, manquantes, absentes, iconsMissing, existing };
+    const iconsMissing = sheet.fams.filter((f) => f.icon && !photos[norm(f.icon)] && !data.families.find((x) => x.name === f.name)?.icon_path);
+    const keep = new Set(sheet.fams.map((f) => f.name));
+    for (const c of absentes) (c.families || []).forEach((f) => keep.add(f));
+    const famRemoved = data.families.filter((f) => !keep.has(f.name)).map((f) => f.name);
+    return { nouveaux, modifies, manquantes, absentes, iconsMissing, famRemoved, existing };
   }, [sheet, photos, data.cards]);
 
   async function run() {
@@ -133,13 +138,21 @@ function Import() {
         const file = f.icon && photos[norm(f.icon)];
         if (file) {
           const path = `familles/${slug(f.name)}-${await sha(file)}.png`;
-          if (path !== icon_path) { await upload(path, await resize(file, 160, 'image/png'), 'image/png'); icon_path = path; }
+          if (path !== icon_path) { await upload(path, await resize(file, 400, 'image/png'), 'image/png'); icon_path = path; }
         }
         famRows.push({ name: f.name, icon_path, updated_at: new Date().toISOString() });
         step('Famille ' + f.name);
       }
       const { error: fe } = await supabase.from('families').upsert(famRows);
       if (fe) throw fe;
+      // Les familles qui ne sont plus dans le tableur (ni utilisées par une carte conservée) sont supprimées.
+      const keep = new Set(famRows.map((f) => f.name));
+      for (const c of data.cards) if (!sheet.cards.find((x) => x.id === c.id)) (c.families || []).forEach((f) => keep.add(f));
+      const removed = data.families.filter((f) => !keep.has(f.name)).map((f) => f.name);
+      if (removed.length) {
+        const { error: de } = await supabase.from('families').delete().in('name', removed);
+        if (de) throw de;
+      }
       // cartes
       const rows = [];
       for (const c of sheet.cards) {
@@ -157,7 +170,7 @@ function Import() {
         const { error } = await supabase.from('cards').upsert(rows.slice(i, i + 200));
         if (error) throw error;
       }
-      setReport(`Import terminé : ${plan.nouveaux.length} nouvelles cartes, ${plan.modifies.length} modifiées.`);
+      setReport(`Import terminé : ${plan.nouveaux.length} nouvelles cartes, ${plan.modifies.length} modifiées${plan.famRemoved.length ? `, familles supprimées : ${plan.famRemoved.join(', ')}` : ''}.`);
       setSheet(null); setPhotos({});
       await load();
     } catch (e) {
@@ -205,6 +218,7 @@ function Import() {
           <span>{plan.nouveaux.length} nouvelle(s) carte(s), {plan.modifies.length} modifiée(s)</span>
           {plan.manquantes.length > 0 && <span className="sub" style={{ color: '#F2C230' }}>Photo introuvable pour : {plan.manquantes.map((c) => c.name).join(', ')} (la carte sera créée sans image)</span>}
           {plan.iconsMissing.length > 0 && <span className="sub" style={{ color: '#F2C230' }}>Icône introuvable pour : {plan.iconsMissing.map((f) => f.name).join(', ')}</span>}
+          {plan.famRemoved.length > 0 && <span className="sub">Familles qui seront supprimées : {plan.famRemoved.join(', ')}</span>}
           {plan.absentes.length > 0 && <span className="sub">{plan.absentes.length} carte(s) déjà dans le jeu ne sont pas dans ce tableur : elles sont conservées.</span>}
           <button className="btn" disabled={!!progress || sheet.errors.length > 0} onClick={run}>Importer</button>
         </div>
@@ -299,6 +313,89 @@ function CropEditor({ card, onClose }) {
         <button className="btn ghost small" disabled={busy} onClick={() => save({ active: !card.active })}>{card.active ? 'Retirer des paquets' : 'Remettre dans les paquets'}</button>
       </div>
       <span className="sub">« Retirer des paquets » : la carte ne sort plus des paquets mais reste dans les collections.</span>
+    </Sheet>
+  );
+}
+
+// ------------------------------------------------------------------ familles
+function Families() {
+  const { data } = useStore();
+  const [edit, setEdit] = useState(null);
+  const used = (name) => data.cards.filter((c) => (c.families || []).includes(name)).length;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <span className="sub">Touchez une famille pour centrer son icône.</span>
+      {data.families.length === 0 && <p className="empty">Aucune famille. Importez votre tableur.</p>}
+      {data.families.map((f) => (
+        <button key={f.name} className="list-item" style={{ background: 'none', border: 'none', borderBottom: '1px solid #2B4257', color: 'var(--cream)', textAlign: 'left', width: '100%' }} onClick={() => setEdit(f)}>
+          <FamilyIcon family={f} size={44} />
+          <span style={{ flex: 1 }}><b>{f.name}</b><div className="sub">{used(f.name)} carte(s){f.icon_path ? '' : ' · pas d\u2019icône'}</div></span>
+          <span className="sub">Modifier ›</span>
+        </button>
+      ))}
+      {edit && <FamilyEditor family={edit} count={used(edit.name)} onClose={() => setEdit(null)} />}
+    </div>
+  );
+}
+
+function FamilyEditor({ family, count, onClose }) {
+  const { load, notify } = useStore();
+  const url = useImage(family.icon_path);
+  const [crop, setCrop] = useState({ x: 50, y: 50, zoom: 1, ...(family.crop || {}) });
+  const [busy, setBusy] = useState(false);
+  const box = useRef(null);
+  const drag = useRef(null);
+  const onDown = (e) => { drag.current = { x: e.clientX, y: e.clientY, c: crop }; e.currentTarget.setPointerCapture(e.pointerId); };
+  const onMove = (e) => {
+    if (!drag.current) return;
+    const r = box.current.getBoundingClientRect();
+    const cl = (v) => Math.max(0, Math.min(100, v));
+    const k = 150 / crop.zoom;
+    setCrop({ ...drag.current.c, x: cl(drag.current.c.x - (e.clientX - drag.current.x) / r.width * k), y: cl(drag.current.c.y - (e.clientY - drag.current.y) / r.height * k) });
+  };
+  const onUp = () => { drag.current = null; };
+  async function save(extra = {}) {
+    setBusy(true);
+    const { error } = await supabase.from('families').update({ crop, updated_at: new Date().toISOString(), ...extra }).eq('name', family.name);
+    setBusy(false);
+    if (error) return notify(error.message, 'err');
+    notify('Enregistré'); load(); onClose();
+  }
+  async function replace(file) {
+    setBusy(true);
+    try {
+      const path = `familles/${slug(family.name)}-${await sha(file)}.png`;
+      await upload(path, await resize(file, 400, 'image/png'), 'image/png');
+      await save({ icon_path: path });
+    } catch (e) { notify(e.message, 'err'); setBusy(false); }
+  }
+  async function remove() {
+    if (!confirm(`Supprimer la famille « ${family.name} » ?`)) return;
+    const { error } = await supabase.from('families').delete().eq('name', family.name);
+    if (error) return notify(error.message, 'err');
+    notify('Famille supprimée'); load(); onClose();
+  }
+  return (
+    <Sheet title={family.name} onClose={onClose}>
+      <span className="sub">Faites glisser l'image pour la centrer dans le rond, utilisez le curseur pour zoomer.</span>
+      <div ref={box} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+        style={{ width: 220, height: 220, margin: '0 auto', borderRadius: '50%', overflow: 'hidden', background: 'var(--blue)', border: '4px solid var(--brown)', touchAction: 'none', cursor: 'grab', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 80, fontWeight: 800 }}>
+        {url ? <img src={url} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', pointerEvents: 'none', ...iconStyle(crop) }} /> : family.name.charAt(0).toUpperCase()}
+      </div>
+      <label className="field">Zoom
+        <input type="range" min="1" max="4" step="0.02" value={crop.zoom} onChange={(e) => setCrop({ ...crop, zoom: Number(e.target.value) })} style={{ height: 30, padding: 0 }} />
+      </label>
+      <div className="row" style={{ justifyContent: 'center' }}>
+        <span className="fam-chip on" style={{ fontSize: 16 }}><FamilyIcon family={family} crop={crop} />{family.name}</span>
+      </div>
+      <button className="btn" disabled={busy} onClick={() => save()}>Enregistrer</button>
+      <div className="row" style={{ flexWrap: 'wrap' }}>
+        <button className="btn ghost small" onClick={() => setCrop({ x: 50, y: 50, zoom: 1 })}>Recentrer</button>
+        <label className="btn ghost small">Changer l'icône
+          <input type="file" accept="image/*" hidden onChange={(e) => e.target.files[0] && replace(e.target.files[0])} />
+        </label>
+        {count === 0 && <button className="btn danger small" onClick={remove}>Supprimer</button>}
+      </div>
     </Sheet>
   );
 }
