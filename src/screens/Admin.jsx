@@ -39,16 +39,19 @@ export default function Admin({ onClose }) {
   const [tab, setTab] = useState('import');
   return (
     <div className="overlay" style={{ padding: 0, background: 'var(--navy)' }}>
-      <div className="screen" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {/* En-tête fixe : le titre et les onglets restent toujours visibles. */}
+      <div className="admin-head">
         <div className="row">
           <h1 className="screen-title" style={{ flex: 1 }}>Administration</h1>
           <button className="x" onClick={onClose} aria-label="Fermer">×</button>
         </div>
-        <div className="tabs">
+        <div className="tabs admin-tabs">
           {[['import', 'Import'], ['cartes', 'Cartes'], ['familles', 'Familles'], ['reglages', 'Réglages'], ['outils', 'Outils']].map(([k, v]) => (
             <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{v}</button>
           ))}
         </div>
+      </div>
+      <div className="screen" style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 16 }}>
         {tab === 'import' && <Import />}
         {tab === 'cartes' && <Cards />}
         {tab === 'familles' && <Families />}
@@ -74,7 +77,9 @@ function Import() {
       const cardsName = pick('cartes') || wb.SheetNames.find((n) => norm(n) !== 'familles' && norm(n) !== "mode d'emploi");
       const rows = XLSX.utils.sheet_to_json(wb.Sheets[cardsName], { defval: '' });
       const famRows = pick('familles') ? XLSX.utils.sheet_to_json(wb.Sheets[pick('familles')], { defval: '' }) : [];
-      const get = (r, ...keys) => { for (const k of Object.keys(r)) if (keys.includes(norm(k))) return String(r[k]).trim(); return ''; };
+      // Garde les retours à la ligne des cellules (Alt+Entrée), en retirant les caractères parasites d'Excel.
+      const clean = (v) => String(v).replace(/_x000D_/g, '').replace(/\r\n?/g, '\n').split('\n').map((l) => l.trim()).join('\n').trim();
+      const get = (r, ...keys) => { for (const k of Object.keys(r)) if (keys.includes(norm(k))) return clean(r[k]); return ''; };
       const cards = [], errors = [], seen = new Set();
       rows.forEach((r, i) => {
         const name = get(r, 'nom');

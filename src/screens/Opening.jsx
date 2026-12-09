@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Card } from '../components/Card.jsx';
-import TearPack from '../components/TearPack.jsx';
+import TearPack, { STEPS } from '../components/TearPack.jsx';
 import { RARITY } from '../config.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { useStore } from '../store.jsx';
@@ -19,7 +19,9 @@ export default function Opening({ results, pack, onClose, onNext, nextLabel }) {
     .sort((a, b) => RARITY[a.card.rarity].rank - RARITY[b.card.rarity].rank || a.i - b.i), [results, cardById]);
 
   const [phase, setPhase] = useState('pack'); // pack | tearing | card | summary
-  const [tearStage, setTearStage] = useState(0);
+  const [torn, setTorn] = useState(0);
+  const [flying, setFlying] = useState(false);
+  const [falling, setFalling] = useState(false);
   const [idx, setIdx] = useState(0);
   const [step, setStep] = useState('back'); // back | anim | shown
   const [reveal, setReveal] = useState(EMPTY);
@@ -40,17 +42,19 @@ export default function Opening({ results, pack, onClose, onNext, nextLabel }) {
   const rarity = item?.card.rarity;
   const color = rarity ? RARITY[rarity].color : '#fff';
 
-  // La déchirure se fait en trois temps (environ 3 secondes) pour garder le suspense.
+  // Chaque toucher déchire un morceau de plus ; au dernier, le haut est arraché.
   function tear() {
     unlockAudio();
+    if (flying) return;
+    const n = torn + 1;
+    setTorn(n);
+    if (n < STEPS) { sfx.tear(n); return; }
+    sfx.tear(STEPS);
     setPhase('tearing');
     run([
-      [150, () => { setTearStage(1); sfx.tear(1); }],
-      [800, () => { setTearStage(2); sfx.tear(2); }],
-      [800, () => { setTearStage(3); sfx.tear(3); }],
-      [800, () => { setTearStage(4); sfx.rip(); }],
-      [700, () => setTearStage(5)],
-      [600, () => { setPhase('card'); setStep('back'); setFx({ cls: 'deal', burst: 0, smoke: false, quake: false }); }],
+      [350, () => { setFlying(true); sfx.rip(); }],
+      [750, () => setFalling(true)],
+      [650, () => { setPhase('card'); setStep('back'); setFx({ cls: 'deal', burst: 0, smoke: false, quake: false }); }],
     ]);
   }
 
@@ -146,7 +150,7 @@ export default function Opening({ results, pack, onClose, onNext, nextLabel }) {
           {(phase === 'pack' || phase === 'tearing') && (
             <div style={{ position: 'relative' }}>
               <div className="halo" style={{ left: -57, top: -15 }} />
-              <TearPack stage={tearStage} logo={logo} kind={kind} />
+              <TearPack torn={torn} flying={flying} falling={falling} logo={logo} kind={kind} />
             </div>
           )}
 
@@ -184,7 +188,7 @@ export default function Opening({ results, pack, onClose, onNext, nextLabel }) {
       )}
 
       <div className="center" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, minHeight: 90 }}>
-        {phase === 'pack' && <p className="sub">Touchez le paquet pour l'ouvrir</p>}
+        {phase === 'pack' && <p className="sub">{torn === 0 ? 'Touchez le paquet plusieurs fois pour le déchirer' : 'Encore !'}</p>}
         {phase === 'card' && step === 'back' && <p className="sub">Touchez la carte pour la retourner</p>}
         {phase === 'card' && step === 'shown' && (
           <>
