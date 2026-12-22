@@ -4,14 +4,14 @@ import TearPack, { STEPS } from '../components/TearPack.jsx';
 import { RARITY } from '../config.js';
 import { sfx, unlockAudio } from '../sound.js';
 import { useStore } from '../store.jsx';
-import { useImage } from '../images.js';
+import { useLogo } from '../images.js';
 
 const FULL = { gem: 2, fams: 99, desc: true, title: true, illu: true };
 const EMPTY = { gem: 0, fams: 0, desc: false, title: false, illu: false };
 
 export default function Opening({ results, pack, onClose, onNext, nextLabel }) {
   const { cardById, famByName, data } = useStore();
-  const logo = useImage(data.settings.logo_path);
+  const logo = useLogo(data.settings.logo_path);
   // Les cartes les plus rares sont révélées en dernier.
   const items = useMemo(() => results
     .map((r, i) => ({ ...r, card: cardById[r.id], i }))

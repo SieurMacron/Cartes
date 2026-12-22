@@ -47,3 +47,10 @@ export function prefetch(paths) {
   };
   next(); next(); next();
 }
+
+// Logo du jeu : celui choisi dans l'administration, sinon le logo fourni avec l'application.
+export const DEFAULT_LOGO = new URL('logo.png', document.baseURI).href;
+export function useLogo(path) {
+  const custom = useImage(path);
+  return path ? custom : DEFAULT_LOGO;
+}

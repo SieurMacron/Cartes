@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useStore } from '../store.jsx';
 import { rpc } from '../supabase.js';
 import { RARITY } from '../config.js';
-import { useImage } from '../images.js';
+import { useLogo } from '../images.js';
 import Opening from './Opening.jsx';
 import Sheet from '../components/Sheet.jsx';
 import { Card, Gem } from '../components/Card.jsx';
@@ -38,7 +38,7 @@ function nextMonday(startIso) {
 export default function Packs({ openEvents }) {
   const st = useStore();
   const { data, myPacks, other, load, notify, famByName, mine, cardById } = st;
-  const logo = useImage(data.settings.logo_path);
+  const logo = useLogo(data.settings.logo_path);
   const [opening, setOpening] = useState(null);
   const [busy, setBusy] = useState(false);
   const [sheet, setSheet] = useState(null);
