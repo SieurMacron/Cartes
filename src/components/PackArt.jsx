@@ -1,7 +1,6 @@
 import { RARITY } from '../config.js';
 
-// Paquet de cartes façon sachet métallisé : soudures crantées en haut et en bas,
-// corps bombé avec reflet, logo imprimé en relief.
+// Paquet de cartes : corps crème, soudures crantées marron en haut et en bas, logo imprimé en bleu nuit.
 const W = 186, H = 270, SEAL = 20, TEETH = 22;
 const teeth = (top) => {
   const pts = [];
@@ -19,11 +18,9 @@ export default function PackArt({ logo, kind, name }) {
   const mask = logo ? { WebkitMaskImage: `url("${logo}")`, maskImage: `url("${logo}")` } : null;
   return (
     <div className="pk" style={{ width: W, height: H }}>
-      <div className="pk-body" style={{ top: SEAL - 4, bottom: SEAL - 4 }}>
+      <div className="pk-body" style={{ top: SEAL - 1, bottom: SEAL - 1 }}>
         <div className="pk-pattern" />
-        <div className="pk-sheen" />
         <div className="pk-emblem">
-          <div className="pk-ring" />
           {mask && <div className="pk-logo" style={mask} />}
         </div>
         {name && <div className="pk-name">{name}</div>}
