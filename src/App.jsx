@@ -10,6 +10,11 @@ import More from './screens/More.jsx';
 import Events from './screens/Events.jsx';
 const Admin = lazy(() => import('./screens/Admin.jsx'));
 import { IconPacks, IconBook, IconSwap, IconTrophy, IconMore } from './components/Icons.jsx';
+import Intro, { IntroLogo } from './components/Intro.jsx';
+import { DEFAULT_LOGO, useLogo } from './images.js';
+
+// L'animation d'ouverture ne se joue qu'une fois par lancement de l'application.
+let introPlayed = false;
 
 function authErrorFromUrl() {
   const p = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
@@ -37,8 +42,13 @@ export default function App() {
   );
 }
 
-function Splash({ text = 'Chargement…' }) {
-  return <div className="screen" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}><p className="sub">{text}</p></div>;
+// Écran d'attente : le logo au centre, à la même place que le début de l'animation d'ouverture.
+function Splash() {
+  return (
+    <div className="screen splash-logo" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'radial-gradient(circle at 50% 50%, #263A4D 0%, var(--navy) 70%)', position: 'fixed', inset: 0 }}>
+      <IntroLogo logo={DEFAULT_LOGO} />
+    </div>
+  );
 }
 
 function Main() {
@@ -46,6 +56,8 @@ function Main() {
   const [tab, setTab] = useState('paquets');
   const [events, setEvents] = useState(false);
   const [admin, setAdmin] = useState(false);
+  const [intro, setIntro] = useState(!introPlayed);
+  const logo = useLogo(st.data?.settings.logo_path);
 
   useEffect(() => {
     if (!st.toast) return;
@@ -95,6 +107,7 @@ function Main() {
       </nav>
       {events && <Events onClose={() => setEvents(false)} />}
       {admin && <Suspense fallback={<div className="overlay"><p className="sub">Chargement…</p></div>}><Admin onClose={() => setAdmin(false)} /></Suspense>}
+      {intro && <Intro logo={logo} onDone={() => { introPlayed = true; setIntro(false); }} />}
       {st.toast && <div key={st.toast.at} className={'toast ' + (st.toast.kind === 'err' ? 'err' : '')}>{st.toast.msg}</div>}
     </div>
   );

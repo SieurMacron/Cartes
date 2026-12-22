@@ -22,6 +22,7 @@ export default function Opening({ results, pack, onClose, onNext, nextLabel }) {
   const [torn, setTorn] = useState(0);
   const [flying, setFlying] = useState(false);
   const [falling, setFalling] = useState(false);
+  const [emerge, setEmerge] = useState(0);
   const [idx, setIdx] = useState(0);
   const [step, setStep] = useState('back'); // back | anim | shown
   const [reveal, setReveal] = useState(EMPTY);
@@ -51,10 +52,13 @@ export default function Opening({ results, pack, onClose, onNext, nextLabel }) {
     if (n < STEPS) { sfx.tear(n); return; }
     sfx.tear(STEPS);
     setPhase('tearing');
+    // Le haut s'envole, les cartes bleues sortent du paquet, le paquet tombe, puis la première carte vient au centre.
     run([
       [350, () => { setFlying(true); sfx.rip(); }],
-      [750, () => setFalling(true)],
-      [650, () => { setPhase('card'); setStep('back'); setFx({ cls: 'deal', burst: 0, smoke: false, quake: false }); }],
+      [60, () => { setEmerge(1); sfx.flip(); }],
+      [650, () => setFalling(true)],
+      [500, () => setEmerge(2)],
+      [650, () => { setPhase('card'); setStep('back'); setFx({ cls: '', burst: 0, smoke: false, quake: false }); }],
     ]);
   }
 
@@ -150,7 +154,7 @@ export default function Opening({ results, pack, onClose, onNext, nextLabel }) {
           {(phase === 'pack' || phase === 'tearing') && (
             <div style={{ position: 'relative' }}>
               <div className="halo" style={{ left: -57, top: -15 }} />
-              <TearPack torn={torn} flying={flying} falling={falling} logo={logo} kind={kind} name={appName} />
+              <TearPack torn={torn} flying={flying} falling={falling} emerge={emerge} count={items.length} cardW={width} logo={logo} kind={kind} name={appName} />
             </div>
           )}
 

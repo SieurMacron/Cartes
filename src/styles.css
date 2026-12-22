@@ -157,8 +157,11 @@ table.lb td:first-child, table.lb th:first-child { text-align: left; }
 .tabs { overflow-x: auto; scrollbar-width: none; }
 
 /* ---------- déchirure du paquet ---------- */
-.tp { position: relative; filter: drop-shadow(0 18px 30px rgba(0,0,0,.5)); }
-.tp-body.fall { animation: tear .7s ease-in forwards; }
+.tp { position: relative; }
+.tp-body { position: relative; z-index: 1; }
+.tp-body.fall { animation: packdrop .9s cubic-bezier(.55,0,.9,.45) forwards; }
+@keyframes packdrop { 0% { transform: none } 15% { transform: translateY(-8px) } 100% { transform: translateY(105vh) rotate(8deg) } }
+.tp-card { position: absolute; z-index: 0; box-shadow: 0 6px 16px rgba(0,0,0,.35); }
 .tp-piece { position: absolute; inset: 0; }
 .tp-seg { transition: transform .35s cubic-bezier(.3,1.8,.5,1); }
 .tp-glow { position: absolute; left: -6px; right: -6px; height: 28px; z-index: 0; background: radial-gradient(ellipse at center, rgba(255,247,220,1) 0%, rgba(255,226,150,.7) 35%, rgba(255,226,150,0) 70%); filter: blur(3px); transition: clip-path .45s ease-out, opacity .3s; }
@@ -196,3 +199,16 @@ table.lb td:first-child, table.lb th:first-child { text-align: left; }
   background:
     repeating-linear-gradient(90deg, rgba(255,255,255,.16) 0 1.5px, rgba(0,0,0,.16) 1.5px 3.5px),
     var(--brown); }
+
+/* ---------- animation d'ouverture de l'application ---------- */
+.overlay { overflow: hidden; }
+.intro { position: fixed; inset: 0; z-index: 90; pointer-events: none; }
+.intro-bg { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, #263A4D 0%, var(--navy) 70%); transition: opacity .9s ease .45s; }
+.intro.stage-1 .intro-bg, .intro.stage-2 .intro-bg { opacity: 0; }
+.intro-center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.intro.stage-0 .intro-center { animation: intropop .7s cubic-bezier(.2,.9,.3,1.2) both; }
+.intro-logo { background-color: var(--cream); -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center;
+  transition: transform 1.25s cubic-bezier(.65,0,.25,1), background-color .9s ease .3s, opacity .4s ease; }
+.intro.stage-1 .intro-logo, .intro.stage-2 .intro-logo { background-color: var(--navy); }
+.intro.stage-2 .intro-logo { opacity: 0; }
+@keyframes intropop { 0% { opacity: 0; transform: scale(.7) } 100% { opacity: 1; transform: none } }

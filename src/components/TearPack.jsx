@@ -19,11 +19,36 @@ function Face({ logo, kind, name }) {
   return <PackArt logo={logo} kind={kind} name={name} />;
 }
 
-export default function TearPack({ torn, flying, falling, logo, kind, name }) {
+// Cartes (dos bleu) rangées dans le paquet : elles sortent par le haut une fois le paquet ouvert.
+const CW = 170, CH = 255;
+function Stack({ emerge, count, cardW, backLogo }) {
+  const n = Math.max(1, Math.min(count, 5));
+  const mid = (n - 1) / 2;
+  return Array.from({ length: n }, (_, i) => {
+    const top = i === n - 1;
+    let transform = 'none', transition = 'none', opacity = 1;
+    if (emerge === 1) {
+      transform = `translate(${(i - mid) * 7}px, -175px) rotate(${(i - mid) * 4}deg)`;
+      transition = `transform .75s cubic-bezier(.2,.8,.3,1) ${i * 0.07}s`;
+    } else if (emerge >= 2) {
+      transform = `scale(${cardW / CW})`;
+      transition = 'transform .6s cubic-bezier(.3,.7,.3,1), opacity .4s ease';
+      opacity = top ? 1 : 0;
+    }
+    return (
+      <div key={i} className="card-back tp-card" style={{ left: (W - CW) / 2, top: (H - CH) / 2, width: CW, height: CH, transform, transition, opacity }}>
+        <div className="logo-slot">{backLogo && <img src={backLogo} alt="" />}</div>
+      </div>
+    );
+  });
+}
+
+export default function TearPack({ torn, flying, falling, logo, kind, name, emerge = 0, count = 5, cardW = 250 }) {
   const progress = flying ? 100 : Math.round((torn / STEPS) * 100);
   return (
-    <div className="tp pk-3d" style={{ width: W, height: H }}>
-      <div className={'tp-body ' + (falling ? 'fall' : '')}>
+    <div className="tp" style={{ width: W, height: H }}>
+      {flying && <Stack emerge={emerge} count={count} cardW={cardW} backLogo={logo} />}
+      <div className={'tp-body pk-3d ' + (falling ? 'fall' : '')}>
         <div className={torn === 0 ? 'floaty' : torn % 2 ? 'tp-jolt-a' : 'tp-jolt-b'} style={{ width: W, height: H, position: 'relative' }}>
           <div className="tp-glow" style={{ top: Y - 14, clipPath: `inset(0 ${100 - progress}% 0 0)`, opacity: torn || flying ? 1 : 0 }} />
           {flying && <div className="tp-burst" style={{ top: Y - 60 }} />}
