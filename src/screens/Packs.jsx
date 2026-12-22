@@ -58,7 +58,7 @@ export default function Packs({ openEvents }) {
     unlockAudio();
     setBusy(true);
     try {
-      const results = await rpc('open_pack', { pack_id: pack.id });
+      const results = await st.openPack(pack);
       setOpenedIds((ids) => [...ids, pack.id]);
       setOpening({ pack, results });
     } catch (e) {

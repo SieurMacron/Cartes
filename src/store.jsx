@@ -7,6 +7,27 @@ export const Ctx = createContext(null);
 export const useStore = () => useContext(Ctx);
 
 const SNAP = 'snapshot-v1';
+const PENDING = 'pending-opens-v1';
+
+// Paquets ouverts hors connexion, en attente de validation par le serveur.
+const readPending = () => { try { return JSON.parse(localStorage.getItem(PENDING) || '[]'); } catch { return []; } };
+const writePending = (l) => { try { localStorage.setItem(PENDING, JSON.stringify(l)); } catch { /* ignore */ } };
+const isNetworkError = (e) => !navigator.onLine || /connexion internet|fetch|network|load failed/i.test(e?.message || '');
+
+async function flushPending() {
+  const list = readPending();
+  if (!list.length) return;
+  const rest = [];
+  for (let i = 0; i < list.length; i++) {
+    try {
+      await rpc('open_pack', { pack_id: list[i] });
+    } catch (e) {
+      if (isNetworkError(e)) { rest.push(...list.slice(i)); break; }
+      // paquet déjà validé ou introuvable : rien à refaire
+    }
+  }
+  writePending(rest);
+}
 
 function readSnap(uid) {
   try {
@@ -27,7 +48,9 @@ export function StoreProvider({ session, children }) {
     if (loading.current) { again.current = true; return; }
     loading.current = true;
     try {
+      await flushPending();
       await rpc('claim_weekly').catch(() => 0);
+      await rpc('preroll_packs').catch(() => 0);
       const q = (t, sel = '*') => supabase.from(t).select(sel);
       const [players, settings, cards, families, collection, packs, trades, events] = await Promise.all([
         q('players'), q('app_settings'), q('cards').order('id'), q('families').order('name'),
@@ -54,6 +77,8 @@ export function StoreProvider({ session, children }) {
       setError(null);
       try { localStorage.setItem(SNAP, JSON.stringify({ uid, data: next })); } catch { /* plein */ }
       const owned = new Set(collection.data.filter((c) => c.qty > 0).map((c) => c.card_id));
+      // photos des cartes déjà possédées et de celles des paquets à ouvrir (pour l'ouverture hors connexion)
+      for (const pk of packs.data) if (pk.owner === uid) (pk.contents || []).forEach((id) => owned.add(id));
       prefetch([
         ...cards.data.filter((c) => owned.has(c.id)).map((c) => c.photo_path),
         ...families.data.map((f) => f.icon_path),
@@ -89,6 +114,36 @@ export function StoreProvider({ session, children }) {
     };
   }, [load]);
 
+  // Ouvre un paquet : en ligne via le serveur ; hors connexion avec le contenu tiré à l'avance.
+  const openPack = useCallback(async (pack) => {
+    if (navigator.onLine) {
+      try {
+        return await rpc('open_pack', { pack_id: pack.id });
+      } catch (e) {
+        if (!isNetworkError(e)) throw e;
+      }
+    }
+    const cur = data;
+    const pk = cur?.packs.find((p) => p.id === pack.id) || pack;
+    if (!pk.contents || !pk.contents.length) {
+      throw new Error('Pas de connexion : ce paquet doit d\u2019abord être préparé en ligne (ouvrez l\u2019application une fois connecté).');
+    }
+    const coll = cur.collection.map((r) => ({ ...r }));
+    const results = pk.contents.map((id) => {
+      let row = coll.find((r) => r.player === uid && r.card_id === id);
+      const first = !row || row.qty === 0;
+      if (!row) { row = { player: uid, card_id: id, qty: 0, first_at: new Date().toISOString(), is_new: true }; coll.push(row); }
+      row.qty += 1;
+      if (first) row.is_new = true;
+      return { id, first };
+    });
+    const next = { ...cur, collection: coll, packs: cur.packs.filter((p) => p.id !== pk.id) };
+    setData(next);
+    try { localStorage.setItem(SNAP, JSON.stringify({ uid, data: next })); } catch { /* plein */ }
+    writePending([...readPending(), pk.id]);
+    return results;
+  }, [data, uid]);
+
   const value = useMemo(() => {
     if (!data) return { data: null, error, load, toast, setToast };
     const other = data.players.find((p) => p.id !== uid) || null;
@@ -111,8 +166,10 @@ export function StoreProvider({ session, children }) {
       isAdmin: data.me.is_admin,
       stats: (pid) => computeStats(activeCards, collOf(pid), data.settings.points),
       notify: (msg, kind = 'ok') => setToast({ msg, kind, at: Date.now() }),
+      openPack,
+      pendingOpens: readPending().length,
     };
-  }, [data, error, load, toast, uid]);
+  }, [data, error, load, toast, uid, openPack]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

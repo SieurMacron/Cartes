@@ -177,6 +177,8 @@ function Import() {
       }
       setReport(`Import terminé : ${plan.nouveaux.length} nouvelles cartes, ${plan.modifies.length} modifiées${plan.famRemoved.length ? `, familles supprimées : ${plan.famRemoved.join(', ')}` : ''}.`);
       setSheet(null); setPhotos({});
+      // les paquets pas encore ouverts sont retirés pour pouvoir contenir les nouvelles cartes
+      await rpc('admin_reroll_unopened').catch(() => 0);
       await load();
     } catch (e) {
       notify(e.message || String(e), 'err');
