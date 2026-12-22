@@ -1,4 +1,4 @@
-import { RARITY } from '../config.js';
+import PackArt from './PackArt.jsx';
 
 // Paquet dont le haut se déchire morceau par morceau, de gauche à droite.
 // torn : nombre de morceaux déjà déchirés (0 à STEPS) ; flying : le haut est arraché ; falling : le paquet tombe.
@@ -15,24 +15,19 @@ const SEGMENTS = Array.from({ length: STEPS }, (_, s) => {
   return `polygon(${x0}px 0px, ${x1}px 0px, ${pts([...part].reverse())})`;
 });
 
-function Face({ logo, kind }) {
-  return (
-    <div className="pack" style={{ boxShadow: 'none' }}>
-      <div className="pack-logo">{logo ? <img src={logo} alt="" /> : 'LOGO'}</div>
-      {kind && <svg className="pack-gem" viewBox="0 0 40 44"><polygon points="20,5 33,17 20,38 7,17" fill={RARITY[kind].color} /></svg>}
-    </div>
-  );
+function Face({ logo, kind, name }) {
+  return <PackArt logo={logo} kind={kind} name={name} />;
 }
 
-export default function TearPack({ torn, flying, falling, logo, kind }) {
+export default function TearPack({ torn, flying, falling, logo, kind, name }) {
   const progress = flying ? 100 : Math.round((torn / STEPS) * 100);
   return (
-    <div className="tp" style={{ width: W, height: H }}>
+    <div className="tp pk-3d" style={{ width: W, height: H }}>
       <div className={'tp-body ' + (falling ? 'fall' : '')}>
         <div className={torn === 0 ? 'floaty' : torn % 2 ? 'tp-jolt-a' : 'tp-jolt-b'} style={{ width: W, height: H, position: 'relative' }}>
           <div className="tp-glow" style={{ top: Y - 14, clipPath: `inset(0 ${100 - progress}% 0 0)`, opacity: torn || flying ? 1 : 0 }} />
           {flying && <div className="tp-burst" style={{ top: Y - 60 }} />}
-          <div className="tp-piece" style={{ clipPath: BODY }}><Face logo={logo} kind={kind} /></div>
+          <div className="tp-piece" style={{ clipPath: BODY }}><Face logo={logo} kind={kind} name={name} /></div>
           {SEGMENTS.map((clip, i) => {
             // un morceau déchiré est tiré vers le haut ; plus il a été déchiré tôt, plus il monte.
             const lifted = i < torn;
@@ -41,7 +36,7 @@ export default function TearPack({ torn, flying, falling, logo, kind }) {
             const style = flying
               ? { clipPath: clip, transform: `translate(${(i - 1.5) * 30}px, -340px) rotate(${(i - 1.5) * 25}deg)`, opacity: 0, transition: `transform .8s cubic-bezier(.4,0,.9,.6) ${i * 0.05}s, opacity .8s ease-in ${i * 0.05}s` }
               : { clipPath: clip, transform: `translateY(${-lift}px) rotate(${rot}deg)`, transformOrigin: `${((i + 0.5) / STEPS) * 100}% ${Y}px` };
-            return <div key={i} className="tp-piece tp-seg" style={style}><Face logo={logo} kind={kind} /></div>;
+            return <div key={i} className="tp-piece tp-seg" style={style}><Face logo={logo} kind={kind} name={name} /></div>;
           })}
         </div>
       </div>

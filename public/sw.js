@@ -55,8 +55,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil((async () => {
     await self.registration.showNotification(data.title || 'Cartes', {
       body: data.body || '',
-      icon: './icon-192.png',
-      badge: './icon-192.png',
+      icon: './icon-v2-192.png',
+      badge: './icon-v2-192.png',
       tag: data.tag,
       data: { url: './' },
     });

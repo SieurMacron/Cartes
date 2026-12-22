@@ -4,6 +4,7 @@ import { rpc } from '../supabase.js';
 import { RARITY } from '../config.js';
 import { useLogo } from '../images.js';
 import Opening from './Opening.jsx';
+import PackArt from '../components/PackArt.jsx';
 import Sheet from '../components/Sheet.jsx';
 import { Card, Gem } from '../components/Card.jsx';
 import { IconBell, IconGift } from '../components/Icons.jsx';
@@ -103,7 +104,7 @@ export default function Packs({ openEvents }) {
         <div className="halo" />
         <button className="floaty" onClick={() => open(standard[0] || special[0])} disabled={!myPacks.length || busy}
           style={{ background: 'none', border: 'none', padding: 0, opacity: myPacks.length ? 1 : 0.4 }} aria-label="Ouvrir un paquet">
-          <div className="pack"><div className="pack-logo">{logo ? <img src={logo} alt="" /> : 'LOGO'}</div></div>
+          <div className="pk-3d"><PackArt logo={logo} name={st.appName} /></div>
         </button>
       </div>
 

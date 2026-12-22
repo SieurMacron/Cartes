@@ -10,7 +10,7 @@ const FULL = { gem: 2, fams: 99, desc: true, title: true, illu: true };
 const EMPTY = { gem: 0, fams: 0, desc: false, title: false, illu: false };
 
 export default function Opening({ results, pack, onClose, onNext, nextLabel }) {
-  const { cardById, famByName, data } = useStore();
+  const { cardById, famByName, data, appName } = useStore();
   const logo = useLogo(data.settings.logo_path);
   // Les cartes les plus rares sont révélées en dernier.
   const items = useMemo(() => results
@@ -150,7 +150,7 @@ export default function Opening({ results, pack, onClose, onNext, nextLabel }) {
           {(phase === 'pack' || phase === 'tearing') && (
             <div style={{ position: 'relative' }}>
               <div className="halo" style={{ left: -57, top: -15 }} />
-              <TearPack torn={torn} flying={flying} falling={falling} logo={logo} kind={kind} />
+              <TearPack torn={torn} flying={flying} falling={falling} logo={logo} kind={kind} name={appName} />
             </div>
           )}
 

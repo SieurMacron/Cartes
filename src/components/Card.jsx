@@ -1,6 +1,5 @@
 import { RARITY } from '../config.js';
 import { useImage } from '../images.js';
-import { useOutline } from '../outline.js';
 
 export function Gem({ rarity, style, className }) {
   const g = RARITY[rarity] || RARITY.commune;
@@ -31,10 +30,9 @@ export function FamilyIcon({ family, size, crop }) {
   );
 }
 
-export function Photo({ card, className, style, crop, outline }) {
-  const photo = useImage(outline ? null : card?.photo_path);
-  const line = useOutline(outline ? card?.photo_path : null);
-  const url = outline ? line : photo;
+// hidden : carte manquante, l'illustration n'est pas téléchargée ni montrée.
+export function Photo({ card, className, style, crop, hidden }) {
+  const url = useImage(hidden ? null : card?.photo_path);
   const c = crop || card?.crop || { x: 50, y: 50, zoom: 1 };
   return (
     <div className={'photo ' + (className || '')} style={style}>
@@ -51,7 +49,7 @@ export function Photo({ card, className, style, crop, outline }) {
 }
 
 // reveal : { gem: 0|1|2, fams: n, desc, title, illu } — utilisé pendant l'ouverture.
-// ghost : carte manquante montrée avec sa rareté, « ?? » et le contour de l'illustration.
+// ghost : carte manquante montrée avec sa rareté et « ?? », sans son illustration.
 export function Card({ card, width = 250, owned = true, ghost = false, count = 0, isNew = false, famByName = {}, reveal, onClick, crop, className = '' }) {
   const rarity = card?.rarity || 'commune';
   const r = reveal || { gem: 2, fams: 99, desc: true, title: true, illu: true };
@@ -68,7 +66,9 @@ export function Card({ card, width = 250, owned = true, ghost = false, count = 0
               <span>{ghost ? '??' : card.name}</span>
             </div>
             <div className="card-illu">
-              <Photo card={card} crop={crop} outline={ghost} className={'card-photo ' + (r.illu ? 'on' : '') + (ghost ? ' outline' : '')} />
+              {ghost
+                ? <div className="photo ghost-illu"><span>?</span></div>
+                : <Photo card={card} crop={crop} className={'card-photo ' + (r.illu ? 'on' : '')} />}
               {ghost && <span className="ghost-rarity" style={{ background: RARITY[rarity].color }}>{RARITY[rarity].label}</span>}
             </div>
             <div className="card-fams">
