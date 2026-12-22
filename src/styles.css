@@ -90,7 +90,7 @@ img { -webkit-user-drag: none; }
 .pack-logo img { width: 100%; height: 100%; object-fit: contain; }
 .pack-gem { position: absolute; top: 24px; right: 10px; width: 40px; height: 44px; }
 .floaty { animation: floaty 4s ease-in-out infinite; }
-@keyframes floaty { 0%,100% { transform: translateY(0) rotate(-1deg) } 50% { transform: translateY(-8px) rotate(1deg) } }
+@keyframes floaty { 0%,100% { transform: none } 50% { transform: translateY(-8px) } }
 .halo { position: absolute; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle, rgba(183,208,222,.35) 0%, rgba(183,208,222,0) 70%); pointer-events: none; }
 
 /* ---------- ouverture ---------- */
@@ -204,11 +204,13 @@ table.lb td:first-child, table.lb th:first-child { text-align: left; }
 .overlay { overflow: hidden; }
 .intro { position: fixed; inset: 0; z-index: 90; pointer-events: none; }
 .intro-bg { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, #263A4D 0%, var(--navy) 70%); transition: opacity .9s ease .45s; }
-.intro.stage-1 .intro-bg, .intro.stage-2 .intro-bg { opacity: 0; }
+.intro.stage-1 .intro-bg { opacity: 0; }
 .intro-center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 .intro.stage-0 .intro-center { animation: intropop .7s cubic-bezier(.2,.9,.3,1.2) both; }
 .intro-logo { background-color: var(--cream); -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center;
-  transition: transform 1.25s cubic-bezier(.65,0,.25,1), background-color .9s ease .3s, opacity .4s ease; }
-.intro.stage-1 .intro-logo, .intro.stage-2 .intro-logo { background-color: var(--navy); }
-.intro.stage-2 .intro-logo { opacity: 0; }
+  transition: background-color .9s ease .3s; }
+.intro.stage-1 .intro-logo { background-color: var(--navy); }
+/* Pendant l'animation, le logo du paquet est caché et le paquet ne flotte pas. */
+.intro-running .pk-logo { visibility: hidden; }
+.intro-running .floaty { animation: none; }
 @keyframes intropop { 0% { opacity: 0; transform: scale(.7) } 100% { opacity: 1; transform: none } }
