@@ -34,9 +34,9 @@ jobs:
       - name: Déployer la fonction de notifications
         run: supabase functions deploy push --project-ref "$PROJECT_ID" --no-verify-jwt --yes
 
+  # L'application est mise en ligne même si la partie serveur échoue.
   site:
     name: Application
-    needs: serveur
     runs-on: ubuntu-latest
     environment:
       name: github-pages
