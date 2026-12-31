@@ -158,7 +158,8 @@ export function StoreProvider({ session, children }) {
     const theirs = other ? collOf(other.id) : {};
     const myPacks = data.packs.filter((p) => p.owner === uid);
     const otherPacks = other ? data.packs.filter((p) => p.owner === other.id).length : 0;
-    const activeCards = data.cards.filter((c) => c.active);
+    // Cartes du jeu : seules les cartes complètes (photo + famille) peuvent être obtenues et comptent dans les collections.
+    const activeCards = data.cards.filter(isDrawable);
     return {
       data, error, load, toast, setToast, uid, other, cardById, famByName, mine, theirs, collOf,
       myPacks, otherPacks, activeCards,
@@ -173,6 +174,8 @@ export function StoreProvider({ session, children }) {
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
+
+export const isDrawable = (c) => c.active && !!c.photo_path && (c.families || []).length > 0;
 
 export function computeStats(cards, coll, points) {
   const pts = points || { commune: 1, rare: 3, epique: 10, legendaire: 25 };

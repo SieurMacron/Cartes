@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
-import { useStore } from '../store.jsx';
+import { useStore, isDrawable } from '../store.jsx';
 import { supabase, rpc } from '../supabase.js';
 import { RARITY, RARITIES, BASE } from '../config.js';
 import { Card, Photo, FamilyIcon, iconStyle } from '../components/Card.jsx';
@@ -223,7 +223,7 @@ function Import() {
             </div>
           )}
           <span>{plan.nouveaux.length} nouvelle(s) carte(s), {plan.modifies.length} modifiée(s)</span>
-          {plan.manquantes.length > 0 && <span className="sub" style={{ color: '#F2C230' }}>Photo introuvable pour : {plan.manquantes.map((c) => c.name).join(', ')} (la carte sera créée sans image)</span>}
+          {plan.manquantes.length > 0 && <span className="sub" style={{ color: '#F2C230' }}>Photo introuvable pour : {plan.manquantes.map((c) => c.name).join(', ')} (ces cartes ne sortiront pas des paquets tant qu'elles n'ont pas de photo)</span>}
           {plan.iconsMissing.length > 0 && <span className="sub" style={{ color: '#F2C230' }}>Icône introuvable pour : {plan.iconsMissing.map((f) => f.name).join(', ')}</span>}
           {plan.famRemoved.length > 0 && <span className="sub">Familles qui seront supprimées : {plan.famRemoved.join(', ')}</span>}
           {plan.absentes.length > 0 && <span className="sub">{plan.absentes.length} carte(s) déjà dans le jeu ne sont pas dans ce tableur : elles sont conservées.</span>}
@@ -252,12 +252,12 @@ function Cards() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <input className="select" placeholder="Rechercher" value={q} onChange={(e) => setQ(e.target.value)} />
-      <span className="sub">{data.cards.length} cartes. Touchez une carte pour ajuster le cadrage de sa photo.</span>
+      <span className="sub">{data.cards.length} cartes, dont {data.cards.filter(isDrawable).length} dans les paquets. Les cartes sans photo ou sans famille sont grisées : elles ne sortent pas des paquets. Touchez une carte pour ajuster sa photo.</span>
       <div className="grid3">
         {list.map((c) => (
-          <div key={c.id} style={{ opacity: c.active ? 1 : 0.4, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+          <div key={c.id} style={{ opacity: isDrawable(c) ? 1 : 0.4, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
             <Card card={c} width={w} famByName={famByName} onClick={() => setEdit(c)} />
-            <span className="sub" style={{ fontSize: 11 }}>{c.id}{c.active ? '' : ' · retirée'}</span>
+            <span className="sub" style={{ fontSize: 11, textAlign: 'center' }}>{c.id}{!c.active ? ' · retirée' : !c.photo_path ? ' · sans photo' : !(c.families || []).length ? ' · sans famille' : ''}</span>
           </div>
         ))}
       </div>
