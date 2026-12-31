@@ -531,7 +531,7 @@ function Tools() {
           <button className="btn small" disabled={busy || !card} onClick={() => act(() => rpc('admin_give_card', { p: who, card, n: 1 }), `« ${cardById[card]?.name} » donnée`)}>Donner</button>
         </div>
         <button className="btn danger small" disabled={busy} onClick={() => {
-          const v = prompt(`Tout effacer pour ${player?.display_name} (collection, paquets, échanges) et redonner 10 paquets ? Tapez son prénom pour confirmer.`);
+          const v = prompt(`Tout effacer pour ${player?.display_name} (collection, paquets, échanges) et redonner 3 paquets de bienvenue ? Tapez son prénom pour confirmer.`);
           if (v && v.trim().toLowerCase() === player?.display_name.toLowerCase()) act(() => rpc('admin_reset_player', { p: who }), 'Compte remis à zéro');
         }}>Remettre ce joueur à zéro</button>
       </div>
