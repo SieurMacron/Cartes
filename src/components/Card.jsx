@@ -20,12 +20,22 @@ export const iconStyle = (c) => {
   return { objectPosition: `${k.x}% ${k.y}%`, transform: `scale(${k.zoom || 1})`, transformOrigin: `${k.x}% ${k.y}%` };
 };
 
+// Icône d'une famille : son emoji, ou une image fournie avec l'application (« img:… »),
+// sinon l'image importée, sinon l'initiale.
 export function FamilyIcon({ family, size, crop }) {
-  const url = useImage(family?.icon_path);
+  const emoji = (family?.emoji || '').trim();
+  const bundled = emoji.startsWith('img:') ? new URL(emoji.slice(4), document.baseURI).href : null;
+  const url = useImage(emoji ? null : family?.icon_path);
   const name = family?.name || '?';
+  const style = size ? { width: size, height: size, fontSize: size * 0.62 } : undefined;
+  if (emoji && !bundled) {
+    return <span className="fam-icon fam-emoji" style={style} role="img" aria-label={name}>{emoji}</span>;
+  }
   return (
-    <span className="fam-icon" style={size ? { width: size, height: size } : undefined}>
-      {url ? <img src={url} alt="" draggable={false} style={iconStyle(crop || family?.crop)} /> : name.charAt(0).toUpperCase()}
+    <span className="fam-icon" style={style}>
+      {bundled ? <img src={bundled} alt="" draggable={false} />
+        : url ? <img src={url} alt="" draggable={false} style={iconStyle(crop || family?.crop)} />
+        : name.charAt(0).toUpperCase()}
     </span>
   );
 }

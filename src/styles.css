@@ -220,3 +220,6 @@ table.lb td:first-child, table.lb th:first-child { text-align: left; }
 .sheet-open .screen { overflow: hidden; }
 .sheet-bg { overscroll-behavior: contain; }
 .sheet { max-height: calc(100dvh - var(--safe-top) - 24px); overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+
+/* Familles en emoji : pas de pastille de couleur, l'emoji suffit. */
+.fam-emoji { background: transparent; font-size: 1.1em; line-height: 1; overflow: visible; font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; }

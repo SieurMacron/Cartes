@@ -349,6 +349,7 @@ function FamilyEditor({ family, count, onClose }) {
   const { load, notify } = useStore();
   const url = useImage(family.icon_path);
   const [crop, setCrop] = useState({ x: 50, y: 50, zoom: 1, ...(family.crop || {}) });
+  const [emoji, setEmoji] = useState(family.emoji || '');
   const [busy, setBusy] = useState(false);
   const box = useRef(null);
   const drag = useRef(null);
@@ -363,7 +364,7 @@ function FamilyEditor({ family, count, onClose }) {
   const onUp = () => { drag.current = null; };
   async function save(extra = {}) {
     setBusy(true);
-    const { error } = await supabase.from('families').update({ crop, updated_at: new Date().toISOString(), ...extra }).eq('name', family.name);
+    const { error } = await supabase.from('families').update({ crop, emoji: emoji.trim() || null, updated_at: new Date().toISOString(), ...extra }).eq('name', family.name);
     setBusy(false);
     if (error) return notify(error.message, 'err');
     notify('Enregistré'); load(); onClose();
@@ -384,7 +385,11 @@ function FamilyEditor({ family, count, onClose }) {
   }
   return (
     <Sheet title={family.name} onClose={onClose}>
-      <span className="sub">Faites glisser l'image pour la centrer dans le rond, utilisez le curseur pour zoomer.</span>
+      <label className="field">Emoji (remplace l'image ; laissez vide pour utiliser l'image)
+        <input value={emoji} onChange={(e) => setEmoji(e.target.value)} placeholder="🐑" style={{ fontSize: 24 }} />
+      </label>
+      {emoji.trim() && <div className="row" style={{ justifyContent: 'center' }}><span className="fam-chip on" style={{ fontSize: 16 }}><FamilyIcon family={{ ...family, emoji }} />{family.name}</span></div>}
+      <span className="sub">Image : faites-la glisser pour la centrer dans le rond, utilisez le curseur pour zoomer.</span>
       <div ref={box} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
         style={{ width: 220, height: 220, margin: '0 auto', borderRadius: '50%', overflow: 'hidden', background: 'var(--blue)', border: '4px solid var(--brown)', touchAction: 'none', cursor: 'grab', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 80, fontWeight: 800 }}>
         {url ? <img src={url} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', pointerEvents: 'none', ...iconStyle(crop) }} /> : family.name.charAt(0).toUpperCase()}
