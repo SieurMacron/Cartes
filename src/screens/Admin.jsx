@@ -119,13 +119,15 @@ function Import() {
       existing[c.id].name !== c.name || existing[c.id].description !== c.description || existing[c.id].rarity !== c.rarity
       || (existing[c.id].families || []).join('|') !== c.families.join('|') || !existing[c.id].active));
     const sansPhoto = sheet.cards.filter((c) => !c.photo || !photos[norm(c.photo)]);
+    const rank = { commune: 1, rare: 2, epique: 3, legendaire: 4 };
+    const montees = sheet.cards.filter((c) => existing[c.id] && rank[c.rarity] > rank[existing[c.id].rarity]);
     const manquantes = sansPhoto.filter((c) => !existing[c.id]?.photo_path);
     const absentes = data.cards.filter((c) => c.active && !sheet.cards.find((x) => x.id === c.id));
     const iconsMissing = sheet.fams.filter((f) => f.icon && !photos[norm(f.icon)] && !data.families.find((x) => x.name === f.name)?.icon_path);
     const keep = new Set(sheet.fams.map((f) => f.name));
     for (const c of absentes) (c.families || []).forEach((f) => keep.add(f));
     const famRemoved = data.families.filter((f) => !keep.has(f.name)).map((f) => f.name);
-    return { nouveaux, modifies, manquantes, absentes, iconsMissing, famRemoved, existing };
+    return { nouveaux, modifies, manquantes, absentes, iconsMissing, famRemoved, montees, existing };
   }, [sheet, photos, data.cards]);
 
   async function run() {
@@ -168,17 +170,14 @@ function Import() {
           const path = `cartes/${slug(c.id)}-${await sha(file)}.jpg`;
           if (path !== photo_path) { await upload(path, await resize(file, 1100), 'image/jpeg'); photo_path = path; }
         }
-        rows.push({ id: c.id, name: c.name, description: c.description, rarity: c.rarity, families: c.families, photo_path, active: true, updated_at: new Date().toISOString() });
+        rows.push({ id: c.id, name: c.name, description: c.description, rarity: c.rarity, families: c.families, photo_path });
         step('Carte ' + c.name);
       }
-      for (let i = 0; i < rows.length; i += 200) {
-        const { error } = await supabase.from('cards').upsert(rows.slice(i, i + 200));
-        if (error) throw error;
-      }
-      setReport(`Import terminé : ${plan.nouveaux.length} nouvelles cartes, ${plan.modifies.length} modifiées${plan.famRemoved.length ? `, familles supprimées : ${plan.famRemoved.join(', ')}` : ''}.`);
+      // Le serveur enregistre les cartes, retire des collections celles qui montent en rareté
+      // et envoie aux joueurs la notification de mise à jour.
+      const res = await rpc('admin_import_cards', { rows });
+      setReport(`Import terminé : ${res.added} carte(s) ajoutée(s) au jeu, ${res.changed} changement(s) de rareté ou de famille, ${res.upgraded} carte(s) montée(s) en rareté${plan.famRemoved.length ? `, familles supprimées : ${plan.famRemoved.join(', ')}` : ''}. ${res.notified ? 'Les joueurs ont été notifiés.' : 'Aucun changement à notifier.'}`);
       setSheet(null); setPhotos({});
-      // les paquets pas encore ouverts sont retirés pour pouvoir contenir les nouvelles cartes
-      await rpc('admin_reroll_unopened').catch(() => 0);
       await load();
     } catch (e) {
       notify(e.message || String(e), 'err');
@@ -223,6 +222,7 @@ function Import() {
             </div>
           )}
           <span>{plan.nouveaux.length} nouvelle(s) carte(s), {plan.modifies.length} modifiée(s)</span>
+          {plan.montees.length > 0 && <span className="sub" style={{ color: '#f3a6a6' }}>Rareté supérieure pour : {plan.montees.map((c) => c.name).join(', ')}. Ces cartes seront retirées des collections des joueurs.</span>}
           {plan.manquantes.length > 0 && <span className="sub" style={{ color: '#F2C230' }}>Photo introuvable pour : {plan.manquantes.map((c) => c.name).join(', ')} (ces cartes ne sortiront pas des paquets tant qu'elles n'ont pas de photo)</span>}
           {plan.iconsMissing.length > 0 && <span className="sub" style={{ color: '#F2C230' }}>Icône introuvable pour : {plan.iconsMissing.map((f) => f.name).join(', ')}</span>}
           {plan.famRemoved.length > 0 && <span className="sub">Familles qui seront supprimées : {plan.famRemoved.join(', ')}</span>}

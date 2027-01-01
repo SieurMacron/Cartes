@@ -131,7 +131,7 @@ export function CardDetail({ card, mineView, onClose }) {
   const [busy, setBusy] = useState(false);
   const qty = (mineView ? mine : theirs)[card.id]?.qty || 0;
   const myQty = mine[card.id]?.qty || 0;
-  const w = Math.min(300, window.innerWidth - 80);
+  const w = Math.round(Math.min(280, window.innerWidth - 80, (window.innerHeight * 0.5) / 1.5));
   async function give() {
     setBusy(true);
     try {

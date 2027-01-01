@@ -20,7 +20,9 @@ export default function Events({ onClose }) {
           <span style={{ width: 10, height: 10, borderRadius: 5, marginTop: 6, background: e.read ? 'transparent' : '#F2C230', flex: 'none' }} />
           <div style={{ flex: 1 }}>
             <b>{e.title}</b>
-            {e.body && <p style={{ fontStyle: 'italic', marginTop: 2 }}>« {e.body} »</p>}
+            {e.body && (e.kind === 'maj' || e.kind === 'hebdo'
+              ? <p style={{ marginTop: 2 }}>{e.body}</p>
+              : <p style={{ fontStyle: 'italic', marginTop: 2 }}>« {e.body} »</p>)}
             <div className="sub" style={{ fontSize: 12, marginTop: 2 }}>{fmt(e.created_at)}</div>
           </div>
         </div>

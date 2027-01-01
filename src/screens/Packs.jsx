@@ -50,7 +50,7 @@ export default function Packs({ openEvents }) {
   const standard = myPacks.filter((p) => p.kind === 'standard');
   const special = myPacks.filter((p) => p.kind !== 'standard');
   const unread = data.events.filter((e) => !e.read);
-  const gift = unread.find((e) => e.kind === 'cadeau');
+  const gift = unread.find((e) => e.kind === 'maj') || unread.find((e) => e.kind === 'cadeau');
   const fusible = Object.values(mine).filter((r) => r.qty >= 10 && cardById[r.card_id]);
 
   async function open(pack) {
@@ -89,7 +89,7 @@ export default function Packs({ openEvents }) {
       {gift && (
         <button className="banner" style={{ marginTop: 16, border: 'none', color: 'var(--cream)', textAlign: 'left' }} onClick={openEvents}>
           <IconGift />
-          <div style={{ flex: 1, lineHeight: 1.3 }}><strong>{gift.title}</strong>{gift.body && <><br /><span style={{ opacity: .9 }}>« {gift.body} »</span></>}</div>
+          <div style={{ flex: 1, lineHeight: 1.3 }}><strong>{gift.title}</strong>{gift.body && <><br /><span style={{ opacity: .9 }}>{gift.kind === 'maj' ? gift.body : `« ${gift.body} »`}</span></>}</div>
         </button>
       )}
 

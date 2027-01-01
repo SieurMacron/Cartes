@@ -11,12 +11,43 @@ function ac() {
     if (!C) return null;
     ctx = new C();
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  // sur iPhone, le son peut être « suspendu » ou « interrompu » (appel, passage en arrière-plan…)
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
   return ctx;
 }
 
-// À appeler lors d'un geste de l'utilisateur pour débloquer le son sur iPhone.
-export function unlockAudio() { ac(); }
+// Sur iPhone, les sons d'une page web sont coupés quand le bouton silencieux est activé,
+// sauf si la page se déclare en « lecture ». On le fait seulement pendant l'ouverture d'un paquet.
+function setSession(type) {
+  try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* ignore */ }
+}
+
+let primed = false;
+function prime(a) {
+  if (primed || !a) return;
+  // un son vide joué pendant un toucher débloque définitivement l'audio sur iPhone
+  const b = a.createBuffer(1, 1, 22050);
+  const s = a.createBufferSource();
+  s.buffer = b; s.connect(a.destination); s.start(0);
+  primed = true;
+}
+
+// À appeler lors d'un geste de l'utilisateur (toucher) avant de jouer des sons.
+export function unlockAudio() {
+  if (muted) return;
+  setSession('playback');
+  prime(ac());
+}
+
+// À appeler quand les sons ne sont plus nécessaires (fin de l'ouverture).
+export function releaseAudio() { setSession('auto'); }
+
+// Dès le premier toucher dans l'application, l'audio est préparé.
+if (typeof document !== 'undefined') {
+  const first = () => { if (!muted) prime(ac()); };
+  document.addEventListener('touchend', first, { passive: true });
+  document.addEventListener('click', first, { passive: true });
+}
 
 function noise(a, dur, { freq = 1200, q = 0.8, gain = 0.4, type = 'bandpass', sweepTo } = {}) {
   const len = Math.floor(a.sampleRate * dur);

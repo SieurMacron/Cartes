@@ -214,3 +214,9 @@ table.lb td:first-child, table.lb th:first-child { text-align: left; }
 .intro-running .pk-logo { visibility: hidden; }
 .intro-running .floaty { animation: none; }
 @keyframes intropop { 0% { opacity: 0; transform: scale(.7) } 100% { opacity: 1; transform: none } }
+
+/* ---------- fenêtres sur iPhone ---------- */
+/* Tant qu'une fenêtre est ouverte, l'écran derrière est figé ; seule la fenêtre défile. */
+.sheet-open .screen { overflow: hidden; }
+.sheet-bg { overscroll-behavior: contain; }
+.sheet { max-height: calc(100dvh - var(--safe-top) - 24px); overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }

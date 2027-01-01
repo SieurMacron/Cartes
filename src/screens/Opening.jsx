@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Card } from '../components/Card.jsx';
 import TearPack, { STEPS } from '../components/TearPack.jsx';
 import { RARITY } from '../config.js';
-import { sfx, unlockAudio } from '../sound.js';
+import { sfx, unlockAudio, releaseAudio } from '../sound.js';
 import { useStore } from '../store.jsx';
 import { useLogo } from '../images.js';
 
@@ -32,7 +32,7 @@ export default function Opening({ results, pack, onClose, onNext, nextLabel }) {
   const fs = width / 25;
 
   const clear = () => { timers.current.forEach(clearTimeout); timers.current = []; };
-  useEffect(() => clear, []);
+  useEffect(() => () => { clear(); releaseAudio(); }, []);
   const run = (steps) => {
     clear();
     let t = 0;
